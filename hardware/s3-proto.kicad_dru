@@ -1,0 +1,62 @@
+(version 1)
+
+# S3-PROTO v1.0 — reglas personalizadas de DRC
+# Fabricante: JLCPCB, stackup JLC04161H-7628 (4 capas, 1,6 mm, 1 oz ext / 0,5 oz int)
+# Las reglas identifican las piezas por huella, no por referencia: sobreviven a
+# una reanotación.
+# Mínimos globales (en el .kicad_pro, iguales a Agronode): pista 0,15 mm, separación
+# 0,15 mm, vía 0,5/0,3 mm, cobre-borde 0,5 mm.
+
+# --- ESP32-S3 ------------------------------------------------------------------
+
+# Vías térmicas del pad central del ESP32-S3: la huella las trae con taladro 0,2 mm; en
+# esta placa se agrandaron a 0,3 mm (pad 0,6), igual que el resto de vías. Ojo: "Update
+# footprint from library" en U2 las devuelve a 0,2 mm. La regla queda por si eso pasa.
+(rule "ESP32-S3 vias termicas"
+	(condition "A.memberOfFootprint('RF_Module:ESP32-S3-WROOM-1')")
+	(constraint hole_size (min 0.2mm)))
+
+# Antena: la huella RF_Module:ESP32-S3-WROOM-1 ya trae su propia zona de exclusión
+# (48 x 21 mm, todas las capas de cobre, sin pistas/vías/pads/zonas/huellas) desde
+# y = -6,75 mm del origen del módulo. El borde superior de la placa coincide con esa
+# línea: la antena queda fuera de la placa y no hace falta otra regla.
+
+# --- Potencia ----------------------------------------------------------------------
+
+# AMS1117: disipa ~0,85 W a 500 mA (5 V -> 3,3 V con el SS34 delante). La lengüeta
+# (pin 2, VO) y los pads del regulador van a la zona sin alivio térmico: el cobre es
+# el disipador.
+(rule "AMS1117 conexion solida"
+	(condition "A.Type == 'Pad' && A.memberOfFootprint('Package_TO_SOT_SMD:SOT-223-3_TabPin2')")
+	(constraint zone_connection solid))
+
+# SS34: lleva toda la corriente de la placa desde VBUS.
+(rule "SS34 conexion solida"
+	(condition "A.Type == 'Pad' && A.memberOfFootprint('Diode_SMD:D_SMA')")
+	(constraint zone_connection solid))
+
+# --- USB 2.0 Full-Speed (90 ohm diferencial) ---------------------------------------
+# Geometría de la clase USB (0,25 / 0,15 mm en F.Cu sobre In1 GND): ver
+# tools/impedancia.py. La huella HRO TYPE-C-31-M-12 deja ~0,40 mm entre sus NPTH y
+# los pads: no necesita la excepción de hole_clearance que tenía la GCT de Agronode.
+
+(rule "USB par diferencial"
+	(condition "A.inDiffPair('/USB_D*')")
+	(constraint diff_pair_gap (opt 0.15mm))
+	(constraint diff_pair_uncoupled (max 8mm))
+	(constraint skew (max 3mm)))
+# USB Full-Speed (12 Mbit/s, flancos de 4-20 ns): 3 mm de desfase son ~17 ps,
+# irrelevante. Los límites solo atrapan errores gruesos de ruteo.
+
+# El par sale del conector por pads de 0,3 mm a paso 0,5 mm (0,2 mm entre pads).
+(rule "USB-C paso fino"
+	(condition "A.intersectsCourtyard('Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12')")
+	(constraint clearance (min 0.15mm)))
+
+# --- Headers de protoboard -----------------------------------------------------------
+
+# Los pines del header se sueldan a mano y aguantan esfuerzo al insertar en la
+# protoboard: anillo mínimo de 0,25 mm para que el pad no se levante.
+(rule "Headers anillo"
+	(condition "A.Type == 'Pad' && A.memberOfFootprint('Connector_PinHeader_2.54mm:PinHeader_1x20*')")
+	(constraint annular_width (min 0.25mm)))

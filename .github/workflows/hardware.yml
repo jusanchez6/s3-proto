@@ -1,0 +1,30 @@
+name: hardware
+
+on:
+  push:
+    paths: ["hardware/**", ".github/workflows/hardware.yml"]
+  pull_request:
+    paths: ["hardware/**", ".github/workflows/hardware.yml"]
+  workflow_dispatch:
+
+jobs:
+  erc-drc:
+    runs-on: ubuntu-latest
+    container: kicad/kicad:10.0.8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: ERC (solo errores)
+        run: |
+          kicad-cli sch erc --severity-error --exit-code-violations \
+            -o erc.rpt hardware/s3-proto.kicad_sch
+      - name: DRC + paridad con el esquemático (solo errores)
+        run: |
+          kicad-cli pcb drc --schematic-parity --severity-error --exit-code-violations \
+            -o drc.rpt hardware/s3-proto.kicad_pcb
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reportes-erc-drc
+          path: "*.rpt"

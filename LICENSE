@@ -1,0 +1,14 @@
+s3-proto — Copyright (c) 2026 Julian Sanchez
+
+This repository uses two licenses / Este repositorio usa dos licencias:
+
+  hardware/            CERN Open Hardware Licence Version 2 - Permissive
+                       (CERN-OHL-P-2.0)  ->  LICENSES/CERN-OHL-P-2.0.txt
+
+  firmware/, tools/,   MIT License       ->  LICENSES/MIT.txt
+  docs/
+
+The KiCad library in hardware/lib is a separate repository
+(asimov-kicad-lib) with its own terms.
+La librería KiCad en hardware/lib es un repositorio aparte
+(asimov-kicad-lib) con sus propios términos.

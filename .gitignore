@@ -1,0 +1,107 @@
+# ─────────────────────────────────────────────────────────────
+# ASIMOV S3-PROTO — .gitignore
+# Proyecto KiCad + documentación
+# ─────────────────────────────────────────────────────────────
+
+# --- KiCad: copias de seguridad y autosave ---
+*-backups/
+_restore_backup_*/
+.history/
+*.kicad_prl
+~*
+*.bak
+*.kicad_pcb-bak
+*.kicad_sch-bak
+*.sch-bak
+*.pro-bak
+_autosave-*
+*.000
+*.net
+
+# --- KiCad: caches y ficheros derivados ---
+fp-info-cache
+sym-lib-table.bak
+fp-lib-table.bak
+*.lck
+*.kicad_pcb.lck
+*.kicad_sch.lck
+*.kicad_pro.lck
+*.dsn
+*.ses
+
+# --- KiCad: salidas de fabricación generadas ---
+# Se versionan solo las salidas liberadas, colocadas a mano en una carpeta
+# de release con su número de revisión. Lo demás es reproducible.
+gerbers/
+gerber/
+*.gbr
+*.gbrjob
+*.drl
+*.xln
+*.step
+*.stp
+*.wrl
+*.zip
+
+# Los modelos 3D propios viven en el submódulo hardware/lib (asimov-kicad-lib),
+# que tiene su propio .gitignore.
+
+# --- Simulación / análisis ---
+*.raw
+spice-*
+
+# --- Sistema: Linux ---
+.directory
+.Trash-*
+.nfs*
+*~
+
+# --- Sistema: macOS ---
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+.AppleDouble
+.LSOverride
+
+# --- Sistema: Windows ---
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# --- Editores ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*.sublime-workspace
+.history/
+
+# --- Documentación: derivados ---
+*.pdf.tmp
+.pandoc-tmp/
+
+# --- Temporales y locales ---
+tmp/
+scratch/
+*.log
+*.tmp
+
+# --- Firmware ESP-IDF ---
+firmware/**/build/
+firmware/**/managed_components/
+firmware/**/dependencies.lock
+firmware/**/sdkconfig
+firmware/**/sdkconfig.old
+
+# --- Paquetes de fabricación generados (tools/fabricar.sh) ---
+out/
+
+# Salidas de fabricación antiguas: ahora van en los releases de GitHub
+# (se regeneran con tools/fabricar.sh)
+hardware/fabricacion/
+hardware/Stencil/
