@@ -10,7 +10,9 @@ on:
 jobs:
   erc-drc:
     runs-on: ubuntu-latest
-    container: kicad/kicad:10.0.8
+    container:
+      image: kicad/kicad:10.0.8
+      options: --user root   # la imagen usa un usuario sin permisos sobre el workspace
     steps:
       - uses: actions/checkout@v4
         with:
