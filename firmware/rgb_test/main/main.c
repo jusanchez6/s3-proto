@@ -25,14 +25,20 @@ void app_main(void)
     led_strip_handle_t led;
     ESP_ERROR_CHECK(led_strip_new_rmt_device(&strip_cfg, &rmt_cfg, &led));
 
-    const uint8_t colores[][3] = {
-        {255, 192, 203}, {255, 182, 193}, {255, 181, 192}, {255, 20, 147}, {255, 105, 180}
+    const struct {
+        const char *nombre;
+        uint8_t r, g, b;
+    } colores[] = {
+        {"rojo",   BRILLO, 0,      0},
+        {"verde",  0,      BRILLO, 0},
+        {"azul",   0,      0,      BRILLO},
+        {"blanco", BRILLO, BRILLO, BRILLO},
     };
-    const char *nombres[] = {"Rosado", "Rosado gei", "Rosado paster", "Rosado profundo", "Rosado caliente"};
+    const int n = sizeof(colores) / sizeof(colores[0]);
 
-    for (int i = 0;; i = (i + 1) % 5) {
-        ESP_LOGI(TAG, "%s", nombres[i]);
-        ESP_ERROR_CHECK(led_strip_set_pixel(led, 0, colores[i][0], colores[i][1], colores[i][2]));
+    for (int i = 0;; i = (i + 1) % n) {
+        ESP_LOGI(TAG, "%s", colores[i].nombre);
+        ESP_ERROR_CHECK(led_strip_set_pixel(led, 0, colores[i].r, colores[i].g, colores[i].b));
         ESP_ERROR_CHECK(led_strip_refresh(led));
         vTaskDelay(pdMS_TO_TICKS(500));
     }
