@@ -1,0 +1,42 @@
+name: Bug
+description: Algo no funciona en la placa, el firmware o las herramientas
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      options: [Hardware, Firmware, Herramientas, Documentación]
+    validations:
+      required: true
+  - type: input
+    id: revision
+    attributes:
+      label: Revisión de la placa
+      description: Está en la serigrafía de la cara inferior.
+      placeholder: v1.0
+  - type: textarea
+    id: que-paso
+    attributes:
+      label: ¿Qué pasó y qué esperabas?
+    validations:
+      required: true
+  - type: textarea
+    id: como-reproducir
+    attributes:
+      label: Cómo reproducirlo
+      placeholder: |
+        1. Conecto la placa por USB-C a...
+        2. Flasheo firmware/...
+        3. ...
+  - type: textarea
+    id: mediciones
+    attributes:
+      label: Mediciones y logs
+      description: Voltajes en los test points 3V3 y 5V, salida de dmesg o del monitor, versión de ESP-IDF/KiCad.
+      render: text
+  - type: textarea
+    id: fotos
+    attributes:
+      label: Fotos
+      description: Si sospechas del ensamble, fotos de cerca de las soldaduras.

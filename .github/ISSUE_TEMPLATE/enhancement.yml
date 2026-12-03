@@ -1,0 +1,37 @@
+name: Mejora o idea
+description: Propón una función nueva para el firmware, el hardware o las herramientas
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      options: [Hardware, Firmware, Web, Herramientas, Documentación]
+    validations:
+      required: true
+  - type: textarea
+    id: problema
+    attributes:
+      label: ¿Qué problema resuelve?
+      description: El para qué, antes que el cómo.
+    validations:
+      required: true
+  - type: textarea
+    id: propuesta
+    attributes:
+      label: Propuesta
+    validations:
+      required: true
+  - type: textarea
+    id: criterios
+    attributes:
+      label: Criterios de aceptación
+      description: ¿Cómo sabemos que quedó terminado?
+      value: |
+        - [ ] 
+  - type: checkboxes
+    id: ayuda
+    attributes:
+      label: Participación
+      options:
+        - label: Me gustaría implementarlo yo

@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Guía de contribución
+    url: https://github.com/jusanchez6/s3-proto/blob/main/CONTRIBUTING.md
+    about: Lee esto antes de abrir un PR.

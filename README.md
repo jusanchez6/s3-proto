@@ -165,6 +165,10 @@ Todos los componentes de la [BOM](https://github.com/jusanchez6/s3-proto/release
 >
 > **Cómo diagnosticarlo:** con la placa encendida, mide el voltaje **sobre la pata** del pin GND del regulador (no sobre el pad) contra la tierra del conector. Cualquier valor por encima de unos pocos mV indica una mala unión. La prueba de continuidad con la placa apagada engaña, porque al presionar con la punta la pata hace contacto.
 
+## Contribuir
+
+¿Ideas, bugs o ganas de meterle mano? Mira los [issues abiertos](https://github.com/jusanchez6/s3-proto/issues) y la [guía de contribución](CONTRIBUTING.md). Los marcados como [`good first issue`](https://github.com/jusanchez6/s3-proto/labels/good%20first%20issue) son un buen punto de partida.
+
 ## Licencia
 
 - **Hardware** (`hardware/`): [CERN-OHL-P-2.0](LICENSES/CERN-OHL-P-2.0.txt)

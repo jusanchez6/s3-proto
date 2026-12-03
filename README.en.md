@@ -165,6 +165,10 @@ Every part in the [BOM](https://github.com/jusanchez6/s3-proto/releases/latest) 
 >
 > **How to diagnose it:** with the board powered, measure the voltage **on the regulator's GND lead itself** (not the pad) against the connector ground. Anything above a few mV means a bad joint. A continuity test with the board unpowered is misleading, because pressing the probe pushes the lead into contact.
 
+## Contributing
+
+Ideas, bugs, or want to get your hands dirty? Check the [open issues](https://github.com/jusanchez6/s3-proto/issues) and the [contributing guide](CONTRIBUTING.md) (in Spanish; English issues and PRs are welcome). Issues labeled [`good first issue`](https://github.com/jusanchez6/s3-proto/labels/good%20first%20issue) are a good place to start.
+
 ## License
 
 - **Hardware** (`hardware/`): [CERN-OHL-P-2.0](LICENSES/CERN-OHL-P-2.0.txt)
