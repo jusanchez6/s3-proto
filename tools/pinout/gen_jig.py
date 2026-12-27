@@ -177,9 +177,8 @@ def draw_steps(y):
     y2 = y + 40 + 26 * 5 + 20 + 34
     text(g.MARGIN, y2, "¿Por qué dos pasos?", size=15, fill="#111", weight=800, anchor="start")
     text(g.MARGIN, y2 + 26, "Con el cable puesto, un puente de soldadura entre los dos pines del par se ve igual que el cable. "
-         "Por eso los cortos se buscan antes, sin cables: el orden de los", size=14, fill="#3c4043", weight=500, anchor="start")
-    text(g.MARGIN, y2 + 48, "castellations del módulo, así que los vecinos del header son también los vecinos más "
-         "propensos a puentearse.", size=14, fill="#3c4043", weight=500, anchor="start")
+         "Por eso los cortos se buscan antes, sin cables. Además, los headers siguen el orden de los", size=14, fill="#3c4043", weight=500, anchor="start")
+    text(g.MARGIN, y2 + 48, "castellations del módulo: los vecinos en el header son justo los pines más propensos a puentearse.", size=14, fill="#3c4043", weight=500, anchor="start")
     return y2 + 70
 
 
