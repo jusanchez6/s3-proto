@@ -14,4 +14,3 @@
 - [ ] El CI pasa (ERC/DRC y/o compilación del firmware)
 - [ ] README.md y README.en.md actualizados, si aplica
 - [ ] Pinout y renders regenerados, si cambió el hardware
-- [ ] Firmware nuevo agregado a la matriz de `.github/workflows/firmware.yml`, si aplica

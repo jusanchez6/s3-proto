@@ -109,7 +109,7 @@ firmware/<nombre>/
     └── main.c
 ```
 
-Para que el CI lo compile, **agrega el nombre a la matriz** de [`.github/workflows/firmware.yml`](.github/workflows/firmware.yml).
+El CI lo encuentra solo y lo compila **solo cuando cambia**: cualquier carpeta `firmware/<app>/` con `CMakeLists.txt` entra en [`.github/workflows/firmware.yml`](.github/workflows/firmware.yml). Para compilar todas, lanza el workflow a mano desde la pestaña Actions.
 
 ### Reglas
 
