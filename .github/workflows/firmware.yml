@@ -1,20 +1,57 @@
 name: firmware
 
+# Solo se compila el firmware que cambió. Las apps se descubren solas: cualquier
+# carpeta firmware/<app>/ con CMakeLists.txt. Para compilar todas, lanza el
+# workflow a mano (workflow_dispatch).
 on:
   push:
+    branches: [main]
     paths: ["firmware/**", ".github/workflows/firmware.yml"]
   pull_request:
     paths: ["firmware/**", ".github/workflows/firmware.yml"]
   workflow_dispatch:
 
 jobs:
+  detectar:
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.apps.outputs.apps }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: apps
+        shell: bash
+        env:
+          EVENTO: ${{ github.event_name }}
+          BASE_PR: ${{ github.event.pull_request.base.sha }}
+          ANTES: ${{ github.event.before }}
+        run: |
+          todas=$(find firmware -mindepth 2 -maxdepth 2 -name CMakeLists.txt -printf '%h\n' | xargs -n1 basename | sort)
+          case "$EVENTO" in
+            pull_request) base=$BASE_PR ;;
+            push)         base=$ANTES ;;
+            *)            base= ;;
+          esac
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            apps=$todas      # a mano, o sin commit de referencia: todas
+          else
+            cambiadas=$(git diff --name-only "$base" HEAD -- firmware | cut -d/ -f2 | sort -u)
+            apps=$(comm -12 <(echo "$todas") <(echo "$cambiadas"))
+          fi
+          json=$(printf '%s\n' $apps | jq -R . | jq -sc 'map(select(length > 0))')
+          echo "apps=$json" >> "$GITHUB_OUTPUT"
+          echo "A compilar: $json"
+
   build:
+    needs: detectar
+    if: needs.detectar.outputs.apps != '[]'
     runs-on: ubuntu-latest
     container: espressif/idf:v6.0.2
     strategy:
       fail-fast: false
       matrix:
-        app: [rgb_test, autotest]
+        app: ${{ fromJSON(needs.detectar.outputs.apps) }}
     steps:
       - uses: actions/checkout@v4
       - name: idf.py build
