@@ -105,3 +105,6 @@ out/
 # (se regeneran con tools/fabricar.sh)
 hardware/fabricacion/
 hardware/Stencil/
+
+# --- Python ---
+__pycache__/
