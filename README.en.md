@@ -16,6 +16,8 @@ Native USB-C, 16 MB flash, 8 MB octal PSRAM, RGB LED and 40 breadboard-friendly 
 
 <img src="docs/img/render-iso.png" alt="s3-proto 3D render" width="640">
 
+[![Install in the browser](https://img.shields.io/badge/Install%20in%20the%20browser-Chrome%20%2F%20Edge-e7352c?style=for-the-badge&logo=espressif&logoColor=white)](https://jusanchez6.github.io/s3-proto/)
+
 </div>
 
 ---
@@ -94,13 +96,15 @@ s3-proto/
 ├── hardware/          KiCad 10 project (schematic, PCB, DRC rules)
 │   └── lib/           submodule: asimov-kicad-lib (symbols, footprints, 3D models)
 ├── firmware/          ESP-IDF projects
+│   ├── autotest/      self-test: shorts, open joints and probe mode
 │   └── rgb_test/      WS2812B RGB LED test (GPIO48)
+├── web/               flash from the browser (GitHub Pages)
 ├── tools/
 │   ├── fabricar.sh        fabrication package (gerbers, BOM, CPL, STEP, PDF)
 │   ├── impedancia.py      2D impedance solver for tracks and differential pairs
 │   └── pinout/            pinout diagram generator
 ├── docs/              pinout and renders
-└── .github/workflows/ CI: ERC/DRC (KiCad) and firmware build (ESP-IDF)
+└── .github/workflows/ CI: ERC/DRC, firmware build and Pages
 ```
 
 ## Getting started
@@ -116,6 +120,10 @@ git submodule update --init
 ### Open the hardware
 
 Open `hardware/s3-proto.kicad_pro` with **KiCad 10**. Symbols, footprints and 3D models load from the `hardware/lib` submodule, so there are no libraries to configure.
+
+### Flash from the browser
+
+No toolchain needed: open **[the flashing page](https://jusanchez6.github.io/s3-proto/)** in Chrome or Edge, pick a firmware (`autotest` or `rgb_test`), plug the board in over USB-C and press **Connect**. After flashing, **Logs & Console** shows the autotest output. Firefox and Safari don't support Web Serial, so they won't work.
 
 ### Build and flash the firmware
 

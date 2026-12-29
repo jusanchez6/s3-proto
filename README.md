@@ -16,6 +16,8 @@ USB-C nativo, 16 MB de flash, 8 MB de PSRAM octal, LED RGB y 40 pines en formato
 
 <img src="docs/img/render-iso.png" alt="Render 3D de la s3-proto" width="640">
 
+[![Instalar en el navegador](https://img.shields.io/badge/Instalar%20en%20el%20navegador-Chrome%20%2F%20Edge-e7352c?style=for-the-badge&logo=espressif&logoColor=white)](https://jusanchez6.github.io/s3-proto/)
+
 </div>
 
 ---
@@ -94,13 +96,15 @@ s3-proto/
 ├── hardware/          proyecto KiCad 10 (esquemático, PCB, reglas DRC)
 │   └── lib/           submódulo: asimov-kicad-lib (símbolos, footprints, modelos 3D)
 ├── firmware/          proyectos ESP-IDF
+│   ├── autotest/      autodiagnóstico: cortos, soldaduras abiertas y modo sonda
 │   └── rgb_test/      prueba del LED RGB WS2812B (GPIO48)
+├── web/               flasheo desde el navegador (GitHub Pages)
 ├── tools/
 │   ├── fabricar.sh        paquete de fabricación (gerbers, BOM, CPL, STEP, PDF)
 │   ├── impedancia.py      solver 2D de impedancia de pistas y pares diferenciales
 │   └── pinout/            generador del diagrama de pinout
 ├── docs/              pinout y renders
-└── .github/workflows/ CI: ERC/DRC (KiCad) y compilación del firmware (ESP-IDF)
+└── .github/workflows/ CI: ERC/DRC, compilación del firmware y Pages
 ```
 
 ## Primeros pasos
@@ -116,6 +120,10 @@ git submodule update --init
 ### Abrir el hardware
 
 Abre `hardware/s3-proto.kicad_pro` con **KiCad 10**. Los símbolos, footprints y modelos 3D se cargan desde el submódulo `hardware/lib`, así que no hace falta configurar librerías.
+
+### Flashear desde el navegador
+
+Sin instalar nada: abre **[la página de flasheo](https://jusanchez6.github.io/s3-proto/)** en Chrome o Edge, elige el firmware (`autotest` o `rgb_test`), conecta la placa por USB-C y pulsa **Connect**. Después de grabar, en **Logs & Console** ves la salida del autotest. Firefox y Safari no tienen Web Serial, así que no sirven para esto.
 
 ### Compilar y flashear el firmware
 
