@@ -108,3 +108,6 @@ hardware/Stencil/
 
 # --- Python ---
 __pycache__/
+
+# --- Web flasher: los .bin los genera el CI ---
+web/firmware/**/*.bin

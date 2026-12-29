@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>s3-proto · flasheo web</title>
+  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+</head>
+<body>
+  <label for="firmware">Firmware:</label>
+  <select id="firmware">
+    <option value="autotest">autotest: diagnóstico de soldaduras</option>
+    <option value="rgb_test">rgb_test: LED RGB de prueba</option>
+  </select>
+  <p id="descripcion"></p>
+
+  <esp-web-install-button id="boton" manifest="firmware/autotest/manifest.json">
+    <span slot="unsupported">Tu navegador no soporta Web Serial: usa Chrome o Edge en el PC.</span>
+    <span slot="not-allowed">Esta página necesita HTTPS.</span>
+  </esp-web-install-button>
+
+  <script>
+    // Descripción de cada firmware. La clave es el nombre de su carpeta en firmware/
+    const FIRMWARES = {
+      autotest: "Busca soldaduras abiertas, cortos entre pines y pines pegados a GND o 3V3, " +
+                "y revisa la flash, la PSRAM y el USB. Al final el LED queda verde o rojo. " +
+                "Después de grabar, abre «Logs & Console» para ver el reporte.",
+      rgb_test: "Hace un ciclo rojo, verde, azul y blanco en el LED RGB (GPIO48). " +
+                "Sirve para comprobar rápido que la placa arranca.",
+    };
+
+    const select = document.getElementById("firmware");
+    const boton = document.getElementById("boton");
+    const descripcion = document.getElementById("descripcion");
+
+    function elegir() {
+      boton.setAttribute("manifest", `firmware/${select.value}/manifest.json`);
+      descripcion.textContent = FIRMWARES[select.value];
+    }
+
+    select.addEventListener("change", elegir);
+    elegir();   // al cargar la página, para que la descripción salga de una
+  </script>
+</body>
+</html>

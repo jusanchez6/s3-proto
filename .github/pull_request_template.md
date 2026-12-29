@@ -1,6 +1,6 @@
 ## Qué cambia
 
-<!-- Resumen corto. Si cierra un issue: "Cierra #N" -->
+<!-- Resumen corto. Si cierra un issue: "Closes #N" (GitHub solo entiende la palabra en inglés) -->
 
 ## Por qué
 

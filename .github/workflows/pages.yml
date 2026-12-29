@@ -1,0 +1,88 @@
+name: pages
+
+# Publica el flasheo web en GitHub Pages: compila cada firmware que tenga
+# web/firmware/<app>/manifest.json, lo combina en un solo .bin y sube web/.
+# Corre al sacar una versión (tag fw-*) o a mano desde Actions.
+on:
+  push:
+    tags: ["fw-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  detectar:
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.apps.outputs.apps }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: apps
+        run: |
+          json=$(ls web/firmware/*/manifest.json | cut -d/ -f3 | jq -R . | jq -sc .)
+          echo "apps=$json" >> "$GITHUB_OUTPUT"
+          echo "Firmwares de la página: $json"
+
+  build:
+    needs: detectar
+    runs-on: ubuntu-latest
+    container: espressif/idf:v6.0.2
+    strategy:
+      fail-fast: true
+      matrix:
+        app: ${{ fromJSON(needs.detectar.outputs.apps) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: idf.py build merge-bin
+        shell: bash
+        run: |
+          . $IDF_PATH/export.sh
+          cd firmware/${{ matrix.app }}
+          idf.py set-target esp32s3 build merge-bin
+          mv build/merged-binary.bin build/${{ matrix.app }}.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bin-${{ matrix.app }}
+          path: firmware/${{ matrix.app }}/build/${{ matrix.app }}.bin
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bin-*
+          path: bins
+      - name: Arma la página
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          # en un tag fw-v1.2 la versión de los manifests pasa a ser 1.2
+          version=${TAG#fw-}; version=${version#v}
+          for dir in bins/bin-*; do
+            app=${dir#bins/bin-}
+            cp "$dir/$app.bin" "web/firmware/$app/"
+            if [ -n "$version" ]; then
+              m="web/firmware/$app/manifest.json"
+              jq --arg v "$version" '.version = $v' "$m" > "$m.tmp" && mv "$m.tmp" "$m"
+            fi
+          done
+          find web -type f | sort
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deployment
+        uses: actions/deploy-pages@v4
