@@ -4,42 +4,436 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>s3-proto · flasheo web</title>
+  <meta name="description" content="Graba la s3-proto, una placa ESP32-S3 de 4 capas, desde el navegador.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' rx='2' fill='%233b4628'/%3E%3Crect x='4' y='4' width='8' height='8' fill='%23c9a45c'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
-</head>
-<body>
-  <label for="firmware">Firmware:</label>
-  <select id="firmware">
-    <option value="autotest">autotest: diagnóstico de soldaduras</option>
-    <option value="rgb_test">rgb_test: LED RGB de prueba</option>
-  </select>
-  <p id="descripcion"></p>
-
-  <esp-web-install-button id="boton" manifest="firmware/autotest/manifest.json">
-    <span slot="unsupported">Tu navegador no soporta Web Serial: usa Chrome o Edge en el PC.</span>
-    <span slot="not-allowed">Esta página necesita HTTPS.</span>
-  </esp-web-install-button>
-
-  <script>
-    // Descripción de cada firmware. La clave es el nombre de su carpeta en firmware/
-    const FIRMWARES = {
-      autotest: "Busca soldaduras abiertas, cortos entre pines y pines pegados a GND o 3V3, " +
-                "y revisa la flash, la PSRAM y el USB. Al final el LED queda verde o rojo. " +
-                "Después de grabar, abre «Logs & Console» para ver el reporte.",
-      rgb_test: "Hace un ciclo rojo, verde, azul y blanco en el LED RGB (GPIO48). " +
-                "Sirve para comprobar rápido que la placa arranca.",
-    };
-
-    const select = document.getElementById("firmware");
-    const boton = document.getElementById("boton");
-    const descripcion = document.getElementById("descripcion");
-
-    function elegir() {
-      boton.setAttribute("manifest", `firmware/${select.value}/manifest.json`);
-      descripcion.textContent = FIRMWARES[select.value];
+  <style>
+    /* Colores tomados de la placa: máscara verde oliva, serigrafía blanca, pads dorados */
+    :root {
+      --papel: #f2efe6;
+      --papel-2: #e8e4d8;
+      --tinta: #1f211c;
+      --tinta-2: #5b5d55;
+      --mascara: #3b4628;
+      --mascara-2: #2c351d;
+      --serigrafia: #f6f5ee;
+      --cobre: #c9a45c;
+      --cobre-2: #a9843c;
+      --ok: #3f8f4a;
+      --falla: #c4402f;
+      --mono: "IBM Plex Mono", ui-monospace, monospace;
+      --sans: "IBM Plex Sans", system-ui, sans-serif;
+      --linea: 1px solid #cfcabb;
     }
 
-    select.addEventListener("change", elegir);
-    elegir();   // al cargar la página, para que la descripción salga de una
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      color: var(--tinta);
+      background-color: var(--papel);
+      /* papel milimetrado: retícula de 5 mm */
+      background-image:
+        linear-gradient(#e4dfd1 1px, transparent 1px),
+        linear-gradient(90deg, #e4dfd1 1px, transparent 1px);
+      background-size: 24px 24px;
+      line-height: 1.55;
+    }
+
+    a { color: inherit; text-decoration-color: var(--cobre); text-underline-offset: 3px; }
+    a:hover { color: var(--cobre-2); }
+
+    .hoja {
+      max-width: 1120px;
+      margin: 32px auto;
+      background: var(--papel);
+      border: 2px solid var(--tinta);
+      box-shadow: 6px 6px 0 rgba(31, 33, 28, .12);
+    }
+
+    /* ---------- cajetín, como en un plano ---------- */
+    .cajetin {
+      display: grid;
+      grid-template-columns: 1fr auto auto auto;
+      border-bottom: 2px solid var(--tinta);
+      font-family: var(--mono);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+    .cajetin > div { padding: 10px 16px; border-left: var(--linea); }
+    .cajetin > div:first-child { border-left: 0; }
+    .cajetin small { display: block; color: var(--tinta-2); font-size: 10px; }
+    .cajetin strong { font-weight: 600; font-size: 13px; }
+
+    /* ---------- portada ---------- */
+    .portada {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      border-bottom: 2px solid var(--tinta);
+    }
+
+    .texto { padding: 48px 44px 40px; }
+
+    .etiqueta {
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--cobre-2);
+      margin: 0 0 14px;
+    }
+
+    h1 {
+      font-size: clamp(32px, 4.4vw, 50px);
+      line-height: 1.05;
+      letter-spacing: -.02em;
+      margin: 0 0 18px;
+      font-weight: 700;
+    }
+
+    .entrada { font-size: 17px; color: var(--tinta-2); max-width: 46ch; margin: 0 0 32px; }
+
+    /* ---------- pasos ---------- */
+    .paso { display: grid; grid-template-columns: 44px 1fr; gap: 0 14px; margin-bottom: 26px; }
+    .num {
+      font-family: var(--mono);
+      font-weight: 600;
+      font-size: 13px;
+      width: 44px; height: 28px;
+      display: grid; place-items: center;
+      background: var(--tinta);
+      color: var(--papel);
+    }
+    .paso h2 { font-size: 16px; margin: 3px 0 10px; font-weight: 600; }
+    .paso p { margin: 0; color: var(--tinta-2); font-size: 15px; }
+
+    /* ---------- firmwares: como una tabla de selección de componentes ---------- */
+    .firmwares { border: 0; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .firmwares legend { position: absolute; left: -9999px; }
+
+    .fw { position: relative; display: block; cursor: pointer; }
+    .fw input { position: absolute; opacity: 0; }
+    .fw .tarjeta {
+      display: grid;
+      grid-template-columns: 18px 1fr;
+      gap: 4px 12px;
+      padding: 14px 16px;
+      border: 1.5px solid #bdb8a8;
+      background: #fbfaf5;
+      transition: border-color .15s, background .15s;
+    }
+    .fw:hover .tarjeta { border-color: var(--tinta-2); }
+    .fw input:focus-visible + .tarjeta { outline: 2px solid var(--cobre); outline-offset: 2px; }
+    .fw input:checked + .tarjeta { border-color: var(--tinta); background: #fff; box-shadow: 3px 3px 0 var(--tinta); }
+
+    /* el "pad" de selección: cuadrado como el pin 1 de un header */
+    .pad {
+      width: 16px; height: 16px; margin-top: 3px;
+      border: 2px solid var(--cobre-2);
+      background: transparent;
+    }
+    .fw input:checked + .tarjeta .pad { background: var(--cobre); box-shadow: inset 0 0 0 3px #fff; }
+
+    .fw .nombre { font-family: var(--mono); font-weight: 600; font-size: 15px; }
+    .fw .tam { font-family: var(--mono); font-size: 12px; color: var(--tinta-2); margin-left: 8px; font-weight: 400; }
+    .fw .desc { grid-column: 2; font-size: 14px; color: var(--tinta-2); }
+    .fw .leds { grid-column: 2; font-family: var(--mono); font-size: 12px; color: var(--tinta-2); margin-top: 4px; }
+    .led { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 4px 0 10px; vertical-align: 0; }
+    .led:first-child { margin-left: 0; }
+
+    /* ---------- botón ---------- */
+    .grabar { margin-top: 4px; }
+    .boton {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      padding: 15px 26px;
+      border: 2px solid var(--tinta);
+      background: var(--mascara);
+      color: var(--serigrafia);
+      cursor: pointer;
+      box-shadow: 4px 4px 0 var(--tinta);
+      transition: transform .08s, box-shadow .08s;
+    }
+    .boton:hover { background: var(--mascara-2); }
+    .boton:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--tinta); }
+    .boton::before { content: "→ "; color: var(--cobre); }
+
+    .aviso {
+      display: block;
+      padding: 14px 16px;
+      border: 1.5px solid var(--falla);
+      border-left-width: 6px;
+      background: #fbefe9;
+      font-size: 15px;
+    }
+    .aviso strong { display: block; font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--falla); margin-bottom: 4px; }
+
+    .nota-navegador { font-family: var(--mono); font-size: 12px; color: var(--tinta-2); margin: 20px 0 0; }
+
+    /* ---------- la placa ---------- */
+    .placa {
+      background: var(--mascara);
+      /* vías: puntos en retícula de 1.27 mm */
+      background-image: radial-gradient(rgba(201, 164, 92, .18) 1.2px, transparent 1.6px);
+      background-size: 18px 18px;
+      border-left: 2px solid var(--tinta);
+      color: var(--serigrafia);
+      display: grid;
+      place-items: center;
+      padding: 40px 24px 28px;
+      position: relative;
+    }
+
+    .placa .marca {
+      position: absolute; top: 14px; left: 16px;
+      font-family: var(--mono); font-size: 11px; letter-spacing: .08em;
+      text-transform: uppercase; opacity: .75;
+    }
+
+    figure { margin: 0; text-align: center; }
+
+    .cota-caja { display: inline-block; padding: 0 0 34px 44px; }
+    .lienzo { position: relative; }
+    .lienzo img { display: block; width: min(280px, 60vw); height: auto; filter: drop-shadow(0 12px 16px rgba(0, 0, 0, .45)); }
+
+    /* cotas del contorno del PCB: el render va de borde a borde en x, y en y del 9.8 %
+       (la antena sobresale arriba) al 99 % (el USB-C sobresale abajo) */
+    .cota { position: absolute; font-family: var(--mono); font-size: 12px; color: var(--serigrafia); }
+    .cota.h { left: 0; right: 0; bottom: -30px; height: 14px; border-left: 1px solid; border-right: 1px solid; }
+    .cota.h::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; border-top: 1px solid; }
+    .cota.h span { position: absolute; left: 50%; top: -1px; transform: translateX(-50%); background: var(--mascara); padding: 0 6px; }
+
+    .cota.v { left: -38px; width: 14px; top: 9.8%; bottom: 1%; border-top: 1px solid; border-bottom: 1px solid; }
+    .cota.v::before { content: ""; position: absolute; top: 0; bottom: 0; left: 7px; border-left: 1px solid; }
+    .cota.v span {
+      position: absolute; top: 50%; left: 7px;
+      transform: translate(-50%, -50%) rotate(-90deg);
+      background: var(--mascara); padding: 0 6px; white-space: nowrap;
+    }
+
+    /* líneas de referencia desde el borde del PCB hasta la cota */
+    .lienzo::before, .lienzo::after { content: ""; position: absolute; border-color: rgba(246, 245, 238, .35); border-style: dashed; border-width: 0; }
+    .lienzo::before { left: -38px; width: 38px; top: 9.8%; border-top-width: 1px; }
+    .lienzo::after { left: 0; right: 0; bottom: -23px; height: 22px; border-left-width: 1px; border-right-width: 1px; }
+
+    figcaption { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; opacity: .7; margin-top: 8px; }
+
+    /* ---------- especificaciones ---------- */
+    .seccion { padding: 36px 44px; border-bottom: 2px solid var(--tinta); }
+    .seccion:last-of-type { border-bottom: 0; }
+    .seccion > h2 {
+      font-family: var(--mono); font-size: 13px; font-weight: 600;
+      letter-spacing: .08em; text-transform: uppercase;
+      margin: 0 0 20px; display: flex; gap: 12px; align-items: center;
+    }
+    .seccion > h2::after { content: ""; flex: 1; border-top: var(--linea); }
+
+    .specs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      margin: 0;
+      border-top: var(--linea);
+      border-left: var(--linea);
+    }
+    .specs div { padding: 14px 16px; border-right: var(--linea); border-bottom: var(--linea); }
+    .specs dt { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--tinta-2); }
+    .specs dd { margin: 4px 0 0; font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+    .specs dd small { font-size: 13px; font-weight: 400; color: var(--tinta-2); }
+
+    /* ---------- pinout ---------- */
+    .pinout img { width: 100%; height: auto; display: block; background: #fff; border: var(--linea); }
+    .pie-figura { font-size: 14px; color: var(--tinta-2); margin: 10px 0 0; }
+
+    /* ---------- ayuda ---------- */
+    .ayuda { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border-top: var(--linea); border-left: var(--linea); }
+    .ayuda article { padding: 18px 20px; border-right: var(--linea); border-bottom: var(--linea); }
+    .ayuda h3 { font-size: 15px; margin: 0 0 6px; }
+    .ayuda p { margin: 0; font-size: 14px; color: var(--tinta-2); }
+    kbd {
+      font-family: var(--mono); font-size: 12px;
+      padding: 1px 6px; border: 1px solid #a9a595; border-bottom-width: 2px;
+      background: #fff; color: var(--tinta);
+    }
+    code { font-family: var(--mono); font-size: .92em; background: var(--papel-2); padding: 1px 5px; }
+
+    footer {
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px;
+      padding: 14px 16px;
+      border-top: 2px solid var(--tinta);
+      font-family: var(--mono); font-size: 12px; color: var(--tinta-2);
+    }
+
+    /* ---------- móvil ---------- */
+    @media (max-width: 860px) {
+      .hoja { margin: 0; border-width: 0; box-shadow: none; }
+      .cajetin { grid-template-columns: 1fr 1fr; }
+      .cajetin > div:nth-child(3) { border-left: 0; }
+      .cajetin > div:nth-child(n+3) { border-top: var(--linea); }
+      .portada { grid-template-columns: 1fr; }
+      .placa { border-left: 0; border-top: 2px solid var(--tinta); order: -1; }
+      .texto, .seccion { padding: 32px 22px; }
+      .specs { grid-template-columns: repeat(2, 1fr); }
+      .ayuda { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="hoja">
+
+    <header class="cajetin">
+      <div><small>Proyecto</small><strong>s3-proto</strong> · flasheo web</div>
+      <div><small>Grupo</small><strong>ASIMOV</strong></div>
+      <div><small>Rev.</small><strong>1.0</strong></div>
+      <div><small>Código</small><strong><a href="https://github.com/jusanchez6/s3-proto">GitHub ↗</a></strong></div>
+    </header>
+
+    <section class="portada">
+      <div class="texto">
+        <p class="etiqueta">ESP32-S3 · 4 capas · USB-C nativo</p>
+        <h1>Graba tu s3-proto desde el navegador.</h1>
+        <p class="entrada">Sin instalar ESP-IDF ni drivers. Conecta la placa, elige qué firmware grabar y en un minuto la tienes corriendo.</p>
+
+        <div class="paso">
+          <span class="num">01</span>
+          <div>
+            <h2>Conecta la placa por USB-C</h2>
+            <p>El S3 trae USB nativo: aparece como puerto serial sin chip puente.</p>
+          </div>
+        </div>
+
+        <div class="paso">
+          <span class="num">02</span>
+          <div>
+            <h2>Elige el firmware</h2>
+            <fieldset class="firmwares">
+              <legend>Firmware</legend>
+
+              <label class="fw">
+                <input type="radio" name="firmware" value="autotest" checked>
+                <span class="tarjeta">
+                  <span class="pad"></span>
+                  <span class="nombre">autotest<span class="tam">276 kB</span></span>
+                  <span class="desc">Busca soldaduras abiertas, cortos entre pines y pines pegados a GND o 3V3. Revisa la flash, la PSRAM y el USB, y trae el modo sonda para probar pad por pad.</span>
+                  <span class="leds">
+                    <span class="led" style="background:#3f8f4a"></span>todo bien
+                    <span class="led" style="background:#c4402f"></span>hay fallas
+                  </span>
+                </span>
+              </label>
+
+              <label class="fw">
+                <input type="radio" name="firmware" value="rgb_test">
+                <span class="tarjeta">
+                  <span class="pad"></span>
+                  <span class="nombre">rgb_test<span class="tam">257 kB</span></span>
+                  <span class="desc">Ciclo de colores en el LED RGB (GPIO48). La forma más rápida de ver que la placa arranca.</span>
+                  <span class="leds">
+                    <span class="led" style="background:#d8402f"></span>
+                    <span class="led" style="background:#3f9f4a;margin-left:2px"></span>
+                    <span class="led" style="background:#3f6fd8;margin-left:2px"></span>
+                    <span class="led" style="background:#fff;border:1px solid #bbb;margin-left:2px"></span>cada 500 ms
+                  </span>
+                </span>
+              </label>
+            </fieldset>
+          </div>
+        </div>
+
+        <div class="paso">
+          <span class="num">03</span>
+          <div class="grabar">
+            <h2>Conecta y graba</h2>
+            <esp-web-install-button id="boton" manifest="firmware/autotest/manifest.json">
+              <button slot="activate" class="boton">Conectar y grabar</button>
+              <span slot="unsupported" class="aviso"><strong>Navegador sin Web Serial</strong>Firefox y Safari no pueden hablar con puertos seriales. Abre esta página en Chrome, Edge o Chromium, en un computador.</span>
+              <span slot="not-allowed" class="aviso"><strong>Hace falta HTTPS</strong>Web Serial solo funciona en páginas seguras o en <code>localhost</code>.</span>
+            </esp-web-install-button>
+            <p class="nota-navegador">Chrome · Edge · Chromium, en el computador</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="placa">
+        <span class="marca">Vista superior · J1 USB-C abajo</span>
+        <figure>
+          <div class="cota-caja">
+            <div class="lienzo">
+              <img src="assets/placa-top.png" alt="Render de la cara superior de la s3-proto: módulo ESP32-S3, LED RGB, botones EN y BOOT, LDO y conector USB-C" width="600" height="1328">
+              <span class="cota h"><span>27.0</span></span>
+              <span class="cota v"><span>52.3</span></span>
+            </div>
+          </div>
+          <figcaption>Cotas en mm · contorno del PCB</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="seccion">
+      <h2>Especificaciones</h2>
+      <dl class="specs">
+        <div><dt>MCU</dt><dd>ESP32-S3 <small>2 × LX7 · 240 MHz</small></dd></div>
+        <div><dt>Memoria</dt><dd>16 MB <small>flash</small> · 8 MB <small>PSRAM</small></dd></div>
+        <div><dt>GPIO</dt><dd>31 <small>en 2 × 20 pines</small></dd></div>
+        <div><dt>Radio</dt><dd>Wi-Fi 4 <small>· BLE 5</small></dd></div>
+        <div><dt>USB</dt><dd>USB-C <small>Serial-JTAG nativo</small></dd></div>
+        <div><dt>Par diferencial</dt><dd>85.1 Ω <small>medido</small></dd></div>
+        <div><dt>PCB</dt><dd>4 capas <small>· 1.6 mm</small></dd></div>
+        <div><dt>Tamaño</dt><dd>27 × 52.3 <small>mm</small></dd></div>
+      </dl>
+    </section>
+
+    <section class="seccion pinout">
+      <h2>Pinout</h2>
+      <a href="assets/pinout.svg"><img src="assets/pinout.svg" alt="Pinout de la s3-proto: función de cada pin de J2 y J3, con ADC, touch, RTC y buses por defecto" loading="lazy"></a>
+      <p class="pie-figura">Clic para verlo en grande. I2C, SPI y UART son los de Arduino-ESP32 por defecto; por la GPIO matrix cualquier periférico va a cualquier GPIO.</p>
+    </section>
+
+    <section class="seccion">
+      <h2>Si algo no sale</h2>
+      <div class="ayuda">
+        <article>
+          <h3>No aparece el puerto</h3>
+          <p>Mantén <kbd>BOOT</kbd>, pulsa y suelta <kbd>EN</kbd>, y suelta <kbd>BOOT</kbd>: la placa entra en modo descarga. Revisa también que el cable USB-C sea de datos, no solo de carga.</p>
+        </article>
+        <article>
+          <h3>“The port is already open”</h3>
+          <p>Otro programa tiene el puerto: cierra <code>idf.py monitor</code>, el monitor de VS Code u otra pestaña con esta página.</p>
+        </article>
+        <article>
+          <h3>Ver el reporte del autotest</h3>
+          <p>Después de grabar, vuelve a pulsar el botón y entra a <b>Logs &amp; Console</b>. Pulsa <kbd>EN</kbd> para repetir la prueba.</p>
+        </article>
+      </div>
+    </section>
+
+    <footer>
+      <span>ASIMOV · s3-proto</span>
+      <span>Hardware CERN-OHL-P-2.0 · Software MIT</span>
+      <span>Hecho con <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a></span>
+    </footer>
+  </div>
+
+  <script>
+    // El botón graba el firmware que esté marcado. Para agregar uno nuevo basta
+    // con otra tarjeta con su value = nombre de la carpeta en firmware/.
+    const boton = document.getElementById("boton");
+
+    function elegir(nombre) {
+      boton.setAttribute("manifest", `firmware/${nombre}/manifest.json`);
+    }
+
+    document.querySelectorAll('input[name="firmware"]').forEach((radio) => {
+      radio.addEventListener("change", () => elegir(radio.value));
+    });
+    elegir(document.querySelector('input[name="firmware"]:checked').value);
   </script>
 </body>
 </html>

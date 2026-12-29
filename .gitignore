@@ -111,3 +111,4 @@ __pycache__/
 
 # --- Web flasher: los .bin los genera el CI ---
 web/firmware/**/*.bin
+web/assets/pinout.svg

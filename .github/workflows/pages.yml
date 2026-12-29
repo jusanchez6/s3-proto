@@ -79,6 +79,8 @@ jobs:
               jq --arg v "$version" '.version = $v' "$m" > "$m.tmp" && mv "$m.tmp" "$m"
             fi
           done
+          # el pinout vive en docs/: se copia para no tenerlo dos veces en el repo
+          cp docs/pinout.svg web/assets/
           find web -type f | sort
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
